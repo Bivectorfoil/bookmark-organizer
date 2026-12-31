@@ -46,7 +46,7 @@
 <header>
   <div class="toolbar">
     <div class="name">
-      <h1>书签整理器</h1>
+      <h1><img src="/icons/icon.svg" width="24" height="24" alt="" />书签整理器</h1>
       <span>{$bookmarks.length} 个书签</span>
     </div>
     <div class="field">
@@ -121,7 +121,7 @@
     color: var(--muted);
   }
   .name { grid-area: name; flex-wrap: wrap; }
-  h1 { color: var(--text); }
+  h1 { display: flex; align-items: center; gap: 8px; color: var(--text); }
   .field {
     grid-area: search;
     padding-left: 12px;
@@ -165,7 +165,8 @@
     .sort button { flex: auto; padding-inline: 4px; }
     .primary { padding-inline: 8px; }
   }
-  @container page (width < 340px) {
+  @container page (width < 360px) {
+    h1 img { width: 16px; height: 16px; }
     .primary :global(svg) { display: none; }
   }
 </style>
