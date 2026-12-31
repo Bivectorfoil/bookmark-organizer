@@ -1,4 +1,6 @@
 <script>
+  import { labelHints } from './lib/labels.js';
+  import Icon from './components/Icon.svelte';
   import { onMount } from 'svelte';
   import {
     bookmarks,
@@ -19,12 +21,15 @@
   import FolderPicker from './components/FolderPicker.svelte';
   import Toast from './components/Toast.svelte';
 
+  let toolbar;
+
   onMount(() => {
     loadBookmarks();
   });
 
   // Format month key "YYYY-MM" to display string
   function formatMonth(key) {
+    if (key === 'Unknown') return key;
     const [y, m] = key.split('-');
     return `${y}年${parseInt(m)}月`;
   }
@@ -86,149 +91,90 @@
   $: displayGroups = isGrouped ? ($sortMode === 'month' ? currentGroups.groups : currentGroups) : null;
   $: displayLabels = $sortMode === 'month' ? currentGroups.labels : null;
   $: displayList = !isGrouped ? currentGroups.list : null;
+  $: empty = filteredBookmarks.length === 0 || ($viewMode !== 'graph' && displayList?.length === 0);
 </script>
 
-<main class="app">
-  <header class="app-header">
-    <h1 class="app-title">📑 书签整理器</h1>
-    <span class="bookmark-count">{$bookmarks.length} 个书签</span>
-  </header>
-
-  <Toolbar />
-
-  {#if $loading}
-    <div class="status">
-      <div class="spinner"></div>
-      <p>加载书签中...</p>
-    </div>
-  {:else if $error}
-    <div class="status error">
-      <p>⚠️ {$error}</p>
-      <button on:click={loadBookmarks}>重试</button>
-    </div>
-  {:else if filteredBookmarks.length === 0}
-    <div class="status">
-      <p>{ $searchQuery ? '没有匹配的书签。' : '未找到书签。' }</p>
-    </div>
-  {:else}
-    {#if $viewMode === 'graph'}
+<main use:labelHints>
+  <Toolbar bind:this={toolbar} />
+  <div class="content" aria-busy={$loading}>
+    {#if $loading && !$bookmarks.length}
+      <div class="status" role="status">
+        <div class="spinner"></div>
+        <p>加载书签中...</p>
+      </div>
+    {:else if $error}
+      <div class="status error" role="alert">
+        <Icon name="alert" />
+        <p>{$error}</p>
+        <button class="primary" on:click={loadBookmarks}>重试</button>
+      </div>
+    {:else if empty}
+      <div class="status" role="status">
+        <Icon name={$searchQuery ? 'search' : 'bookmark'} />
+        {#if $searchQuery}
+          <h2>没有匹配的书签。</h2>
+          <button on:click={() => toolbar.clearSearch()}>清除搜索</button>
+        {:else}
+          <h2>未找到书签。</h2>
+          <p>{$bookmarks.length ? '切换到“分类”查看其他书签。' : '在浏览器中添加书签后，重新打开此页。'}</p>
+        {/if}
+      </div>
+    {:else if $viewMode === 'graph'}
       <BookmarkGraph bookmarks={filteredBookmarks} />
-    {:else if $viewMode === 'grid'}
-      {#if isGrouped}
-        <BookmarkGrid groups={displayGroups} groupLabels={displayLabels} />
-      {:else}
-        <BookmarkGrid bookmarks={displayList} />
-      {/if}
     {:else}
-      {#if isGrouped}
-        <BookmarkList groups={displayGroups} groupLabels={displayLabels} />
-      {:else}
-        <BookmarkList bookmarks={displayList} />
-      {/if}
+      <svelte:component this={$viewMode === 'grid' ? BookmarkGrid : BookmarkList}
+        groups={displayGroups} groupLabels={displayLabels} bookmarks={displayList} />
     {/if}
-  {/if}
-
+  </div>
   <FolderPicker />
   <Toast />
 </main>
 
 <style>
-  :global(*) {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
-
-  :global(body) {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text-primary);
-    min-height: 100vh;
-  }
-
-  :global(:root) {
-    --bg: #f5f5f7;
-    --surface: #ffffff;
-    --surface-elevated: #f9f9fb;
-    --border: #e5e5ea;
-    --text-primary: #1d1d1f;
-    --text-secondary: #6e6e73;
-    --text-tertiary: #aeaeb2;
-    --accent: #007aff;
-    --accent-bg: rgba(0, 122, 255, 0.08);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(:root) {
-      --bg: #1c1c1e;
-      --surface: #2c2c2e;
-      --surface-elevated: #3a3a3c;
-      --border: #48484a;
-      --text-primary: #f5f5f7;
-      --text-secondary: #a1a1a6;
-      --text-tertiary: #6e6e73;
-      --accent: #0a84ff;
-      --accent-bg: rgba(10, 132, 255, 0.12);
-    }
-  }
-
-  .app {
+  main {
+    height: 100dvh;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
   }
 
-  .app-header {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    padding: 20px 24px 0 24px;
+  .content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scroll-padding: 8px;
+    padding: 16px var(--pad) var(--pad);
   }
 
-  .app-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-
-  .bookmark-count {
-    font-size: 14px;
-    color: var(--text-tertiary);
+  @container page (width >= 560px) {
+    .content { scrollbar-gutter: stable; }
   }
 
   .status {
+    max-width: 960px;
+    margin: auto;
+    min-height: calc(6 * var(--row-h) + 16px);
+    padding: var(--pad);
+    border-radius: 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 80px 24px;
-    color: var(--text-secondary);
-    gap: 16px;
-  }
-
-  .status.error {
-    color: #ff3b30;
-  }
-
-  .status button {
-    padding: 8px 20px;
-    border: 1px solid var(--border);
+    gap: 8px;
     background: var(--surface);
-    border-radius: 6px;
-    cursor: pointer;
-    color: var(--text-primary);
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
+  .status:not(.error) { color: var(--muted); }
+  h2 { color: var(--text); }
+  .status button:not(.primary) { color: var(--primary); }
   .spinner {
-    width: 32px;
-    height: 32px;
-    border: 3px solid var(--border);
-    border-top-color: var(--accent);
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--divider);
+    border-top-color: var(--muted);
     border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+    animation: spin .8s linear infinite;
   }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>

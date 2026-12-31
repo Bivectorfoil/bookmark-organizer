@@ -7,7 +7,8 @@
     "bookmarks",
     "history",
     "storage",
-    "tabs"
+    "tabs",
+    "favicon"
   ],
   "action": {
     "default_title": "打开书签整理器",

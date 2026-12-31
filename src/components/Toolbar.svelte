@@ -1,214 +1,171 @@
 <script>
+  import { onDestroy } from 'svelte';
   import { viewMode, sortMode, searchQuery, showToast } from '../stores/settings.js';
   import { bookmarks } from '../stores/bookmarks.js';
-
-  let debounceTimer;
-
-  function onSearchInput(e) {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      searchQuery.set(e.target.value);
-    }, 200);
-  }
-
-  function pickRandom() {
-    const all = [...$bookmarks];
-    if (all.length === 0) return;
-    const pick = all[Math.floor(Math.random() * all.length)];
-    chrome.tabs.create({ url: pick.url });
-    showToast(`🎲 已打开「${pick.title || pick.url}」`);
-  }
+  import Icon from './Icon.svelte';
 
   const sortOptions = [
-    { value: 'category', label: '📂 分类' },
-    { value: 'year', label: '📅 年份' },
-    { value: 'month', label: '🗓️ 月份' },
-    { value: 'recent', label: '⏰ 最近常看' },
-    { value: 'new', label: '🆕 新增' }
+    ['category', '分类'], ['year', '年份'], ['month', '月份'], ['recent', '最近常看'], ['new', '新增']
   ];
+  const views = [['grid', '卡片视图'], ['list', '列表视图'], ['graph', 'Graph view']];
+
+  let input;
+  let query = $searchQuery;
+  let debounceTimer;
+  let composing = false;
+
+  function onSearchInput(event) {
+    query = event.currentTarget.value;
+    clearTimeout(debounceTimer);
+    if (!composing && !event.isComposing) {
+      debounceTimer = setTimeout(() => searchQuery.set(query), 200);
+    }
+  }
+
+  export function clearSearch() {
+    clearTimeout(debounceTimer);
+    searchQuery.set('');
+    query = '';
+    input.focus();
+  }
+
+  onDestroy(() => clearTimeout(debounceTimer));
+
+  async function pickRandom() {
+    const pick = $bookmarks[Math.floor(Math.random() * $bookmarks.length)];
+    if (!pick) return;
+    try {
+      await chrome.tabs.create({ url: pick.url });
+      showToast(`已打开「${pick.title || pick.url}」`);
+    } catch (e) {
+      showToast(`错误：${e.message}`);
+    }
+  }
 </script>
 
-<div class="toolbar">
-  <div class="search-box">
-    <span class="search-icon">🔍</span>
-    <input
-      type="text"
-      placeholder="搜索书签..."
-      on:input={onSearchInput}
-    />
-  </div>
-
-  <div class="sort-tabs">
-    {#each sortOptions as opt}
-      <button
-        class="tab"
-        class:active={$sortMode === opt.value}
-        on:click={() => sortMode.set(opt.value)}
-      >
-        {opt.label}
-      </button>
-    {/each}
-  </div>
-
-  <div class="actions">
-    <button class="random-btn" on:click={pickRandom} title="随机打开一个书签">
-      🎲 随机
+<header>
+  <div class="toolbar">
+    <div class="name">
+      <h1>书签整理器</h1>
+      <span>{$bookmarks.length} 个书签</span>
+    </div>
+    <div class="field">
+      <Icon name="search" />
+      <input
+        bind:this={input} type="text" role="searchbox" aria-label="搜索书签"
+        placeholder="搜索书签..." autocomplete="off" spellcheck="false" value={query}
+        on:compositionstart={() => { composing = true; clearTimeout(debounceTimer); }}
+        on:compositionend={event => { composing = false; onSearchInput(event); }}
+        on:input={onSearchInput}
+        on:keydown={event => {
+          if (event.key === 'Escape' && !composing && !event.isComposing) clearSearch();
+        }}
+      />
+      {#if query}
+        <button class="icon" title="清除搜索" aria-label="清除搜索" on:click={clearSearch}>
+          <Icon name="clear" />
+        </button>
+      {/if}
+    </div>
+    <button class="primary" disabled={!$bookmarks.length} on:click={pickRandom} title="随机打开一个书签">
+      <Icon name="shuffle" />随机
     </button>
-
-    <div class="view-toggle">
-      <button
-        class="toggle-btn"
-        class:active={$viewMode === 'grid'}
-        on:click={() => viewMode.set('grid')}
-        title="卡片视图"
-      >
-        ▦
-      </button>
-      <button
-        class="toggle-btn"
-        class:active={$viewMode === 'list'}
-        on:click={() => viewMode.set('list')}
-        title="列表视图"
-      >
-        ☰
-      </button>
-      <button
-        class="toggle-btn"
-        class:active={$viewMode === 'graph'}
-        on:click={() => viewMode.set('graph')}
-        title="Graph view"
-      >
-        ⬡
-      </button>
+    <div class="switches">
+      <div class="sort" role="group" aria-label="排序和分组">
+        {#each sortOptions as [value, label]}
+          <button aria-pressed={$sortMode === value} on:click={() => sortMode.set(value)}>{label}</button>
+        {/each}
+      </div>
+      <div class="views" role="group" aria-label="视图">
+        {#each views as [value, label]}
+          <button class="icon" aria-pressed={$viewMode === value} title={label} aria-label={label}
+            on:click={() => viewMode.set(value)}>
+            <Icon name={value} />
+          </button>
+        {/each}
+      </div>
     </div>
   </div>
-</div>
+</header>
 
 <style>
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--divider);
+    padding: var(--pad) var(--pad) 12px;
+    max-height: 65dvh;
+    overflow: auto;
+  }
   .toolbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr clamp(160px, 32%, 360px) max-content;
+    grid-template-areas: 'name search random' 'switches switches switches';
+    margin: auto;
+    gap: 16px 8px;
     align-items: center;
-    gap: 16px;
-    padding: 16px 24px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
   }
-
-  .search-box {
+  @container page (width >= 560px) {
+    header { scrollbar-gutter: stable; }
+    .switches {
+      grid-area: switches;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+  }
+  .name, .field, .sort, .views {
     display: flex;
     align-items: center;
-    background: var(--surface-elevated);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0 12px;
+    gap: 8px;
+    color: var(--muted);
+  }
+  .name { grid-area: name; flex-wrap: wrap; }
+  h1 { color: var(--text); }
+  .field {
+    grid-area: search;
+    padding-left: 12px;
+    background: var(--field);
+    border-radius: 10px;
+    min-height: var(--control-h);
+  }
+  .field:has(input:focus) { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .field input {
     flex: 1;
-    min-width: 200px;
-    max-width: 400px;
-  }
-
-  .search-icon {
-    font-size: 14px;
-    margin-right: 8px;
-    opacity: 0.6;
-  }
-
-  .search-box input {
-    border: none;
-    background: transparent;
-    padding: 10px 0;
-    font-size: 14px;
-    width: 100%;
-    color: var(--text-primary);
+    color: var(--text);
     outline: none;
+    min-height: var(--control-h);
+    padding-right: 8px;
   }
-
-  .search-box input::placeholder {
-    color: var(--text-tertiary);
+  .primary { grid-area: random; justify-self: end; }
+  .sort { grid-area: sort; flex-wrap: wrap; }
+  .views { grid-area: views; justify-self: end; }
+  .sort button, .views button { position: relative; }
+  button[aria-pressed=true]::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    width: 12px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
   }
-
-  .sort-tabs {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
+  @container page (width < 700px) {
+    .sort button { padding-inline: 8px; }
   }
-
-  .tab {
-    padding: 6px 14px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-    color: var(--text-secondary);
-    transition: all 0.15s;
+  @container page (width < 560px) {
+    .toolbar {
+      grid-template-columns: 1fr auto auto;
+      grid-template-areas: 'name views random' 'search search search' 'sort sort sort';
+      row-gap: 12px;
+    }
+    .switches { display: contents; }
+    .name { row-gap: 0; }
+    .name span { font: var(--caption); }
+    .sort button { flex: auto; padding-inline: 4px; }
+    .primary { padding-inline: 8px; }
   }
-
-  .tab:hover {
-    background: var(--surface-elevated);
-  }
-
-  .tab.active {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-  }
-
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-  }
-
-  .random-btn {
-    padding: 8px 16px;
-    background: var(--accent);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 600;
-    transition: transform 0.1s, box-shadow 0.15s;
-  }
-
-  .random-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  }
-
-  .random-btn:active {
-    transform: translateY(0);
-  }
-
-  .view-toggle {
-    display: flex;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  .toggle-btn {
-    padding: 6px 12px;
-    background: var(--surface);
-    border: none;
-    cursor: pointer;
-    font-size: 16px;
-    color: var(--text-secondary);
-    transition: background 0.15s;
-  }
-
-  .toggle-btn:not(:last-child) {
-    border-right: 1px solid var(--border);
-  }
-
-  .toggle-btn.active {
-    background: var(--surface-elevated);
-    color: var(--text-primary);
-  }
-
-  .toggle-btn:hover:not(.active) {
-    background: var(--surface-elevated);
+  @container page (width < 340px) {
+    .primary :global(svg) { display: none; }
   }
 </style>

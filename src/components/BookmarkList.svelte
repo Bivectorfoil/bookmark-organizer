@@ -1,5 +1,5 @@
 <script>
-  import BookmarkListItem from './BookmarkListItem.svelte';
+  import BookmarkItem from './BookmarkItem.svelte';
   import GroupHeader from './GroupHeader.svelte';
 
   export let bookmarks = [];
@@ -13,14 +13,14 @@
       <GroupHeader title={groupLabels?.[key] ?? key} count={items.length} />
       <div class="list">
         {#each items as bm (bm.id)}
-          <BookmarkListItem bookmark={bm} />
+          <BookmarkItem bookmark={bm} />
         {/each}
       </div>
     {/each}
   {:else}
     <div class="list">
       {#each bookmarks as bm (bm.id)}
-        <BookmarkListItem bookmark={bm} />
+        <BookmarkItem bookmark={bm} />
       {/each}
     </div>
   {/if}
@@ -28,13 +28,12 @@
 
 <style>
   .list-wrapper {
-    padding: 0 24px 24px 24px;
+    max-width: 960px;
+    margin-inline: auto;
   }
-
   .list {
-    background: var(--surface-elevated);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 14px;
   }
 </style>

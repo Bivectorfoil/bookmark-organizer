@@ -1,0 +1,153 @@
+:root {
+  color-scheme: light;
+  --canvas: #F5F5F7;
+  --surface: #FFFFFF;
+  --text: #1D1D1F;
+  --muted: #606169;
+  --primary: #0066D6;
+  --on-primary: #FFFFFF;
+  --hover: #F1F2F5;
+  --selected: #E8F2FF;
+  --divider: #E2E3E8;
+  --outline: #84868E;
+  --danger: #B42321;
+  --field: var(--canvas);
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --title: 600 20px/28px var(--sans);
+  --heading: 600 16px/22px var(--sans);
+  --body: 400 14px/20px var(--sans);
+  --control: 500 14px/20px var(--sans);
+  --caption: 400 12px/18px var(--sans);
+  --state: background-color 120ms ease-out, color 120ms ease-out, filter 120ms ease-out;
+  --shadow: 0 8px 28px rgb(0 0 0 / 12%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #1C1C1E;
+    --surface: #242426;
+    --text: #F5F5F7;
+    --muted: #B4B5BE;
+    --primary: #76B5FF;
+    --on-primary: #07182C;
+    --hover: #2F3034;
+    --selected: #203D60;
+    --divider: #404147;
+    --outline: #999BA5;
+    --danger: #FF8A82;
+    --field: var(--hover);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font: var(--body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { container: page / inline-size; }
+main {
+  --pad: 24px;
+  --control-h: 36px;
+  --row-h: 44px;
+  --inset: 12px;
+}
+
+@container page (width < 560px) {
+  main {
+    --pad: 12px;
+    --control-h: 32px;
+    --row-h: 40px;
+    --inset: 8px;
+  }
+}
+
+h1 { font: var(--title); }
+h2, h3 { font: var(--heading); }
+small, .caption { font: var(--caption); color: var(--muted); }
+.truncate {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+input, button {
+  color: inherit;
+  font: inherit;
+  background: none;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+}
+
+button {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 4px 12px;
+  cursor: pointer;
+  font: var(--control);
+  transition: var(--state);
+}
+
+button:hover:enabled { background-color: var(--hover); }
+button[aria-pressed=true], button[aria-pressed=true]:hover {
+  background-color: var(--selected);
+  color: var(--primary);
+}
+button:disabled { opacity: .46; cursor: default; }
+button:enabled:active { filter: brightness(.9); }
+button:enabled:active:not(.primary, [aria-pressed=true]) { background-color: var(--hover); }
+button.icon {
+  flex: none;
+  padding: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  color: var(--muted);
+}
+button.icon:hover { color: var(--text); }
+button.icon[aria-pressed=true] { color: var(--primary); }
+button.secondary { background: var(--hover); }
+button.secondary:hover:enabled { background: color-mix(in srgb, var(--hover) 94%, var(--text)); }
+button.primary { color: var(--on-primary); background: var(--primary); }
+button.primary:hover:enabled { background: color-mix(in srgb, var(--primary) 92%, var(--text)); }
+button.danger, button.danger:hover, .error { color: var(--danger); }
+:focus-visible, input[type=text]:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+input::placeholder { opacity: 1; color: var(--muted); }
+
+.hint, .toast {
+  border: none;
+  position: fixed;
+  pointer-events: none;
+  background: var(--text);
+  color: var(--surface);
+  padding: 8px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  width: max-content;
+  max-width: min(470px, 100vw - 24px);
+  font: var(--body);
+}
+.hint {
+  inset: auto;
+  margin: 0;
+  max-height: 50dvh;
+  opacity: 0;
+  transition: opacity 120ms ease-in, display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+.hint:popover-open { opacity: 1; transition: opacity 160ms ease-out; }
+@starting-style { .hint:popover-open { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::backdrop { transition: none !important; animation: none !important; }
+}
