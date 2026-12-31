@@ -48,12 +48,15 @@ bookmark-organizer/
 ├── src/
 │   ├── App.svelte           # Main app component
 │   ├── main.js              # Entry point
+│   ├── theme.css            # Shared layout, type and system colors
 │   ├── components/
 │   │   ├── Toolbar.svelte       # Search, sort tabs, random, view toggle
 │   │   ├── BookmarkGrid.svelte  # Card grid container
-│   │   ├── BookmarkCard.svelte  # Individual card
+│   │   ├── BookmarkItem.svelte  # Shared card and list row
 │   │   ├── BookmarkList.svelte  # List container
-│   │   ├── BookmarkListItem.svelte # List row
+│   │   ├── BookmarkGraph.svelte # Interactive relationship graph
+│   │   ├── Dialog.svelte       # Modal focus and dismissal
+│   │   ├── Icon.svelte         # Interface icons
 │   │   ├── FolderPicker.svelte  # Move-to-folder dialog
 │   │   ├── GroupHeader.svelte   # Section headers
 │   │   └── Toast.svelte        # Toast notifications
@@ -62,7 +65,10 @@ bookmark-organizer/
 │   │   └── settings.js      # UI state (view mode, sort, search)
 │   └── lib/
 │       ├── chrome-api.js    # Chrome API wrappers (Promise-based)
-│       └── favicon.js       # Favicon URL helper + letter avatar
+│       ├── favicon.js       # Favicon URL helper + letter avatar
+│       ├── graph.js         # Graph relationships
+│       ├── labels.js        # Full names for truncated labels
+│       └── motion.js        # Reduced-motion aware transitions
 ├── index.html
 ├── vite.config.js
 └── svelte.config.js

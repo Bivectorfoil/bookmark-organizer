@@ -1,45 +1,32 @@
 <script>
+  import { fadeOut } from '../lib/motion.js';
   import { toasts } from '../stores/settings.js';
 </script>
 
-{#if $toasts.length > 0}
-  <div class="toast-container">
-    {#each $toasts as toast (toast.id)}
-      <div class="toast">{toast.message}</div>
-    {/each}
-  </div>
-{/if}
+<div class="notifications" role="status">
+  {#each $toasts as toast (toast.id)}
+    <div out:fadeOut class="toast" class:error={toast.message.startsWith('错误：')}>{toast.message}</div>
+  {/each}
+</div>
 
 <style>
-  .toast-container {
+  .notifications {
     position: fixed;
-    bottom: 24px;
-    right: 24px;
-    z-index: 1000;
+    inset: auto 12px var(--pad);
+    pointer-events: none;
     display: flex;
+    align-items: center;
     flex-direction: column;
     gap: 8px;
+    z-index: 5;
   }
-
   .toast {
-    background: var(--surface-elevated);
-    color: var(--text-primary);
-    padding: 12px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    font-size: 14px;
-    animation: slideIn 0.3s ease-out;
-    border-left: 3px solid var(--accent);
+    position: static;
+    font: var(--control);
+    max-height: 30dvh;
+    overflow: hidden;
+    animation: appear 160ms ease-out;
   }
-
-  @keyframes slideIn {
-    from {
-      transform: translateX(100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
+  .error { color: var(--danger); background: var(--surface); border: 1px solid currentColor; }
+  @keyframes appear { from { opacity: 0; } }
 </style>
